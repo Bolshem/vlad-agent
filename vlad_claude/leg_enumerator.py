@@ -28,7 +28,9 @@ class LegEnumerator:
                     energy_deltas.append(energy_cache[(d, p)])
 
         self._combos = np.array(combos, dtype=np.float64)
+        self._combos.flags.writeable = False
         self._energy_deltas = np.array(energy_deltas, dtype=np.float64)
+        self._energy_deltas.flags.writeable = False
 
     @property
     def combos(self) -> np.ndarray:
