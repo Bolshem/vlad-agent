@@ -31,6 +31,20 @@ class LegEnumerator:
         self._combos.flags.writeable = False
         self._energy_deltas = np.array(energy_deltas, dtype=np.float64)
         self._energy_deltas.flags.writeable = False
+        self._directions_arr = self._combos[:, 0].astype(np.int32)
+        self._directions_arr.flags.writeable = False
+        self._powers_arr = self._combos[:, 1].astype(np.int32)
+        self._powers_arr.flags.writeable = False
+
+    @property
+    def directions_arr(self) -> np.ndarray:
+        """Shape [B]: direction for each combo as int32."""
+        return self._directions_arr
+
+    @property
+    def powers_arr(self) -> np.ndarray:
+        """Shape [B]: power for each combo as int32."""
+        return self._powers_arr
 
     @property
     def combos(self) -> np.ndarray:

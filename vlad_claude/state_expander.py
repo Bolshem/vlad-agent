@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 
 from .config import AgentConfig
@@ -21,6 +23,30 @@ class StateExpander:
         self._enumerator = leg_enumerator
         self._z_min = start_z - agent_config.z_window
         self._z_max = start_z + agent_config.z_window
+        self._cached_N = -1
+        self._cached_parent_indices = None
+        self._cached_combo_indices = None
+
+        # Check if batch methods are overridden; warn if using slow scalar fallback
+        if type(movement_model).next_pos_batch is MovementModel.next_pos_batch:
+            warnings.warn(
+                f"{type(movement_model).__name__} uses the default scalar next_pos_batch. "
+                "Override next_pos_batch() for vectorised performance at scale.",
+                stacklevel=2,
+            )
+        if type(wind_model).get_wind_batch is WindModel.get_wind_batch:
+            warnings.warn(
+                f"{type(wind_model).__name__} uses the default scalar get_wind_batch. "
+                "Override get_wind_batch() for vectorised performance at scale.",
+                stacklevel=2,
+            )
+
+    def _get_index_arrays(self, N: int, B: int):
+        if N != self._cached_N:
+            self._cached_parent_indices = np.repeat(np.arange(N, dtype=np.int32), B)
+            self._cached_combo_indices = np.tile(np.arange(B, dtype=np.int32), N)
+            self._cached_N = N
+        return self._cached_parent_indices, self._cached_combo_indices
 
     def expand(
         self,
@@ -48,13 +74,12 @@ class StateExpander:
             positions[:, 0], positions[:, 1], positions[:, 2], step
         )
 
-        parent_indices = np.repeat(np.arange(N, dtype=np.int32), B)
-        combo_indices  = np.tile(np.arange(B, dtype=np.int32), N)
+        parent_indices, combo_indices = self._get_index_arrays(N, B)
 
         pos_rep = positions[parent_indices]      # [N*B, 3]
         dz = combos[combo_indices, 2]            # [N*B]
-        directions = combos[combo_indices, 0].astype(int)
-        powers     = combos[combo_indices, 1].astype(int)
+        directions = self._enumerator.directions_arr[combo_indices]
+        powers     = self._enumerator.powers_arr[combo_indices]
 
         nx, ny, nz = self._movement.next_pos_batch(
             pos_rep[:, 0], pos_rep[:, 1], pos_rep[:, 2] + dz,
