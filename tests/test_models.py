@@ -29,3 +29,24 @@ def test_path_result_construction():
     assert pr.arrived is True
     assert pr.steps == 1
     assert pr.legs[0] == Leg(90, 50)
+
+
+from tests.conftest import HeadingMovementModel, ZeroWindModel, FixedEnergyModel
+
+def test_heading_movement_stub_east():
+    m = HeadingMovementModel()
+    x, y, z = m.next_pos(0.0, 0.0, 0.0, 90, 50)
+    # power=50 → dist=50*1800=90000 m east, zero north
+    import math
+    assert abs(x - 90000.0) < 1.0
+    assert abs(y) < 1.0
+    assert z == 0.0
+
+def test_zero_wind_stub():
+    w = ZeroWindModel()
+    assert w.get_wind(0, 0, 0, 0) == (0.0, 0.0)
+
+def test_fixed_energy_stub():
+    e = FixedEnergyModel(delta=-10.0)
+    from vlad_claude.models import Leg
+    assert e.calculate_energy(Leg(90, 50)) == -10.0
