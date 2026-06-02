@@ -162,4 +162,4 @@ class BeamSearch:
             )
             arrived.append(path)
 
-        return arrived
+        return sorted(arrived, key=lambda p: p.cumulative_score, reverse=True)

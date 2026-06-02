@@ -84,7 +84,7 @@ def test_empty_beam_when_energy_depletes_fast():
     bs = make_beam(beam_width=5, energy_delta=-200.0, max_steps=5)
     results = bs.run()
     # All paths should be non-arrived survivors (none arrive) and possibly empty
-    assert isinstance(results, list)
+    assert results == []
 
 
 def test_single_step_arrival():
@@ -103,3 +103,19 @@ def test_single_step_arrival():
     assert len(arrived) >= 1
     assert arrived[0].steps == 1
     assert arrived[0].legs[0] == Leg(direction=90, power=50)
+
+
+def test_output_globally_sorted_arrived_and_survivors():
+    """Output must be sorted by cumulative_score even when mixing arrived and survivor paths."""
+    bs = make_beam(
+        start=(0.0, 0.0, 0.0),
+        target=(90000.0, 0.0, 0.0),
+        directions=[90, 180],  # 90=east (towards target), 180=south (away)
+        power_step=50,
+        beam_width=10,
+        max_steps=5,
+        arrival_km=5.0,
+    )
+    results = bs.run()
+    scores = [r.cumulative_score for r in results]
+    assert scores == sorted(scores, reverse=True)
