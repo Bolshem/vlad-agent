@@ -1,7 +1,7 @@
 from typing import List, Optional
 
 from .beam_search import BeamSearch
-from .config import AgentConfig, SearchConfig, ScoreFn, make_default_score_fn
+from .config import AgentConfig, SearchConfig, ScoreFn, ScoreFnBatch, make_default_score_fn, make_default_score_fn_batch
 from .interfaces import EnergyModel, MovementModel, WindModel
 from .models import PathResult
 
@@ -15,6 +15,7 @@ def navigate(
     agent_config: Optional[AgentConfig] = None,
     search_config: Optional[SearchConfig] = None,
     score_fn: Optional[ScoreFn] = None,
+    score_fn_batch: Optional[ScoreFnBatch] = None,
 ) -> List[PathResult]:
     """
     Find the top-N paths from start to target.
@@ -39,6 +40,8 @@ def navigate(
         search_config = SearchConfig()
     if score_fn is None:
         score_fn = make_default_score_fn(start, target)
+        if score_fn_batch is None:
+            score_fn_batch = make_default_score_fn_batch(start, target)
 
     search = BeamSearch(
         agent_config=agent_config,
@@ -49,5 +52,6 @@ def navigate(
         score_fn=score_fn,
         start=start,
         target=target,
+        score_fn_batch=score_fn_batch,
     )
     return search.run()

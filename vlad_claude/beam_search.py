@@ -1,8 +1,8 @@
-from typing import List
+from typing import List, Optional
 
 import numpy as np
 
-from .config import AgentConfig, SearchConfig, ScoreFn
+from .config import AgentConfig, SearchConfig, ScoreFn, ScoreFnBatch
 from .interfaces import EnergyModel, MovementModel, WindModel
 from .leg_enumerator import LegEnumerator
 from .models import PathResult
@@ -21,10 +21,12 @@ class BeamSearch:
         score_fn: ScoreFn,
         start: tuple,
         target: tuple,
+        score_fn_batch: Optional[ScoreFnBatch] = None,
     ):
         self._agent_config = agent_config
         self._search_config = search_config
         self._score_fn = score_fn
+        self._score_fn_batch = score_fn_batch
         self._target = np.array(target, dtype=np.float64)
         self._arrival_dist = agent_config.arrival_distance_km * 1000.0
 
@@ -53,6 +55,8 @@ class BeamSearch:
     def _score_candidates(
         self, positions: np.ndarray, energies: np.ndarray
     ) -> np.ndarray:
+        if self._score_fn_batch is not None:
+            return self._score_fn_batch(positions, energies, self._target)
         target = tuple(self._target)
         return np.array(
             [self._score_fn(tuple(positions[i]), float(energies[i]), target)
