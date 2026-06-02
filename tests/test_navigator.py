@@ -1,6 +1,5 @@
-import pytest
 from vlad_claude.navigator import navigate
-from vlad_claude.config import AgentConfig, SearchConfig, make_default_score_fn
+from vlad_claude.config import AgentConfig, SearchConfig
 from vlad_claude.models import PathResult
 from tests.conftest import HeadingMovementModel, ZeroWindModel, FixedEnergyModel
 
@@ -48,6 +47,7 @@ def test_navigate_returns_path_result_type():
 
 
 def test_navigate_default_score_fn_used_when_not_provided():
+    """Results should be sorted by score consistent with default score_fn (closer + more energy = higher)."""
     start  = (0.0, 0.0, 0.0)
     target = (90000.0, 0.0, 0.0)
     results = navigate(
@@ -56,8 +56,20 @@ def test_navigate_default_score_fn_used_when_not_provided():
         movement_model=HeadingMovementModel(),
         wind_model=ZeroWindModel(),
         energy_model=FixedEnergyModel(delta=-5.0),
+        agent_config=AgentConfig(
+            directions=[90, 180],  # 90=east (toward target), 180=south (away)
+            power_step=50,
+            max_steps=3,
+            arrival_distance_km=1.0,
+        ),
+        search_config=SearchConfig(beam_width=4),
     )
     assert len(results) > 0
+    # Arrived paths (closer to target) should score higher than paths going south
+    arrived = [r for r in results if r.arrived]
+    not_arrived = [r for r in results if not r.arrived]
+    if arrived and not_arrived:
+        assert arrived[0].cumulative_score >= not_arrived[0].cumulative_score
 
 
 def test_navigate_respects_beam_width():
